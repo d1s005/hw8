@@ -1,0 +1,102 @@
+program.cs
+  using System;
+using System.Threading.Tasks;
+using DataManagementP47.Ado;
+
+namespace ConsoleApp3
+{
+    internal class Program
+    {
+        static async Task Main()
+        {
+            Ado ado = new Ado();
+            await ado.Run();
+
+            Console.WriteLine("All done");
+            Console.ReadKey();
+        }
+    }
+}
+Ado.cs
+  using Microsoft.Data.SqlClient;
+using System;
+using System.Threading.Tasks;
+
+namespace DataManagementP47.Ado
+{
+    public class Ado
+    {
+        public async Task Run()
+        {
+            string masterConnection =
+@"Data Source=(LocalDB)\MSSQLLocalDB;
+Initial Catalog=master;
+Integrated Security=True";
+
+            string academyConnection =
+@"Data Source=(LocalDB)\MSSQLLocalDB;
+Initial Catalog=Academy;
+Integrated Security=True";
+
+           
+            using (SqlConnection connection = new SqlConnection(masterConnection))
+            {
+                await connection.OpenAsync();
+
+                string createDbSql = @"
+IF DB_ID('Academy') IS NULL
+    CREATE DATABASE Academy";
+
+                SqlCommand cmd = new SqlCommand(createDbSql, connection);
+                await cmd.ExecuteNonQueryAsync();
+
+                Console.WriteLine("Database Academy ready");
+            }
+
+            
+            using (SqlConnection connection = new SqlConnection(academyConnection))
+            {
+                await connection.OpenAsync();
+
+                string createTablesSql = @"
+
+IF OBJECT_ID('Groups') IS NULL
+CREATE TABLE Groups (
+    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Name NVARCHAR(10) NOT NULL UNIQUE CHECK (Name <> ''),
+    Rating INT NOT NULL CHECK (Rating BETWEEN 0 AND 5),
+    Year INT NOT NULL CHECK (Year BETWEEN 1 AND 5)
+);
+
+IF OBJECT_ID('Departments') IS NULL
+CREATE TABLE Departments (
+    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Financing MONEY NOT NULL DEFAULT 0 CHECK (Financing >= 0),
+    Name NVARCHAR(100) NOT NULL UNIQUE CHECK (Name <> '')
+);
+
+IF OBJECT_ID('Faculties') IS NULL
+CREATE TABLE Faculties (
+    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL UNIQUE CHECK (Name <> '')
+);
+
+IF OBJECT_ID('Teachers') IS NULL
+CREATE TABLE Teachers (
+    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    EmploymentDate DATE NOT NULL CHECK (EmploymentDate >= '1990-01-01'),
+    Name NVARCHAR(MAX) NOT NULL CHECK (Name <> ''),
+    Premium MONEY NOT NULL DEFAULT 0 CHECK (Premium >= 0),
+    Salary MONEY NOT NULL CHECK (Salary > 0),
+    Surname NVARCHAR(MAX) NOT NULL CHECK (Surname <> '')
+);
+";
+
+                SqlCommand cmd = new SqlCommand(createTablesSql, connection);
+                await cmd.ExecuteNonQueryAsync();
+
+                Console.WriteLine("All tables created successfully");
+            }
+        }
+    }
+}
